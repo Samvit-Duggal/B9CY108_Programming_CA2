@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Donor workspace · Surplus Relay{% endblock %}
+{% block main %}
+<script defer src="{{ url_for('static', filename='refresh.js') }}"></script>
+<section class="heading">
+  <div><p class="eyebrow">Donor workspace</p><h1>{{ g.account.name }}</h1>
+    <p class="muted">List confirmed surplus and track each pickup through collection.</p></div>
+  <a class="button light" href="{{ url_for('export') }}">Download CSV</a>
+</section>
+<section data-live class="stats" aria-label="Donation totals">
+  <div><span>Listings</span><strong>{{ rows|length }}</strong></div>
+  <div><span>Active pickups</span><strong>{{ rows|selectattr('state', 'in', ['queued','offered','accepted'])|list|length }}</strong></div>
+  <div><span>Units collected</span><strong>{{ rows|selectattr('collected_units')|sum(attribute='collected_units') }}</strong></div>
+</section>
+<div class="workspace">
+  <section class="card listings" data-live>
+    <div class="panel-heading"><h2>Your listings</h2><a href="{{ url_for('dashboard') }}">Refresh status</a></div>
+    {% for d in rows %}
+    <article class="record">
+      <div class="record-title"><h3>{{ d.title }}</h3><span class="pill {{ d.state }}">{{ 'Available' if d.state in ['queued','offered'] else d.state|capitalize }}</span></div>
+      {% if d.recipient %}<p>Charity: {{ d.recipient }}</p>
+      {% elif d.state in ['queued','offered'] %}<p>Visible to all approved charities</p>{% endif %}
+      <p>{{ categories[d.category] }} · {{ d.units }} units{% if d.collected_units %} · {{ d.collected_units }} collected{% endif %}</p>
+      <p class="muted">{{ d.starts_at|utc }} → {{ d.ends_at|utc }}</p>
+      {% if d.state == 'accepted' and d.starts_at <= now < d.ends_at %}
+      <form class="handoff" method="post" action="{{ url_for('collect', donation_id=d.id) }}">
+        <input type="hidden" name="csrf" value="{{ session.csrf }}">
+        <label>Pickup code <input name="code" required maxlength="12" autocomplete="off"></label>
+        <label>Units collected <input name="units" required type="number" min="1" max="{{ d.units }}" value="{{ d.units }}"></label>
+        <button>Confirm pickup</button>
+      </form>
+      {% endif %}
+    </article>
+    {% else %}
+      <p class="empty">Your listings will appear here after you publish surplus.</p>
+    {% endfor %}
+    {% if events %}
+      <div class="activity"><h2>Recent activity</h2>
+        {% for e in events %}<p><span>{{ e.message }} · {{ e.title }}</span> <small>{{ e.occurred_at|utc }}</small></p>{% endfor %}
+      </div>
+    {% endif %}
+  </section>
+  <section class="card">
+    <h2>List surplus</h2>
+    <p class="muted">Sealed, shelf-stable food ready for handover.</p>
+    <form class="fields" method="post" action="{{ url_for('publish') }}">
+      <input type="hidden" name="csrf" value="{{ session.csrf }}">
+      <label>Listing title <input name="title" required maxlength="100" placeholder="e.g. Packaged bread"></label>
+      <div class="field-pair">
+        <label>Food type <select name="category">{% for key, label in categories.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></label>
+        <label>Units <input name="units" required type="number" min="1" max="500" placeholder="8"></label>
+      </div>
+      <label>Pickup opens (UTC) <input name="starts" type="datetime-local" value="{{ default_start }}" required></label>
+      <label>Pickup closes (UTC) <input name="ends" type="datetime-local" value="{{ default_end }}" required></label>
+      <label>Handover details <textarea name="details" rows="2" maxlength="500" required placeholder="Collection entrance, contact instructions, and label details"></textarea></label>
+      <label class="check"><input type="checkbox" name="confirmed" value="yes" required> I confirm this quantity is surplus and ready for handover.</label>
+      <button>Publish surplus</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

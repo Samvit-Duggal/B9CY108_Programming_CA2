@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Charity workspace · Surplus Relay{% endblock %}
+{% block main %}
+<script defer src="{{ url_for('static', filename='refresh.js') }}"></script>
+<section class="heading">
+  <div><p class="eyebrow">Charity workspace</p><h1>{{ g.account.name }}</h1>
+    <p class="muted">Browse open listings from every shop and manage your pickups.</p></div>
+  <a class="button light" href="{{ url_for('dashboard') }}">Refresh offers</a>
+</section>
+<section class="card narrow" data-live>
+  <div class="panel-heading"><h2>Pickup offers</h2></div>
+  {% for o in rows %}
+  {% set state = 'available' if o.state in ['queued','offered'] else o.state %}
+  <article class="record">
+    <div class="record-title"><h3>{{ o.title }}</h3><span class="pill {{ state }}">{{ state|capitalize }}</span></div>
+    <p>{{ o.donor_name }} · {{ o.area }} · {{ categories[o.category] }} · {{ o.units }} units</p>
+    <p class="muted">Collect {{ o.starts_at|utc }} → {{ o.ends_at|utc }}</p>
+    {% if state == 'available' %}
+    {% if eligible(o, g.account, now) %}
+    <form method="post" action="{{ url_for('claim', donation_id=o.id) }}">
+      <input type="hidden" name="csrf" value="{{ session.csrf }}"><button>Accept offer</button>
+    </form>
+    {% else %}
+    <p>Outside your registered food categories, capacity or pickup hours.</p>
+    {% endif %}
+    {% elif state == 'accepted' %}
+    <div class="pickup"><p><strong>Handover</strong><br>{{ o.details }}</p>
+      <p><strong>Show this pickup code</strong><br><code>{{ code(o.offer_id) }}</code></p></div>
+    {% endif %}
+  </article>
+  {% else %}
+    <p class="empty">No open listings or previous pickups.</p>
+  {% endfor %}
+</section>
+{% endblock %}

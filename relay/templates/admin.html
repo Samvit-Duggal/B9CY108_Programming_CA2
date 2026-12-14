@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Administrator · Surplus Relay{% endblock %}
+{% block main %}
+<section class="heading">
+  <div><p class="eyebrow">Administrator workspace</p><h1>Organisation approvals</h1>
+    <p class="muted">Verify an organisation before enabling access to the network.</p></div>
+</section>
+<section class="card narrow">
+  <h2>Organisations</h2>
+  {% for account in accounts %}
+  <article class="record">
+    <div class="record-title"><h3>{{ account.name }}</h3><span class="pill {{ 'accepted' if account.approved else 'pending' }}">{{ 'Approved' if account.approved else 'Pending review' }}</span></div>
+    <p>{{ account.email }} · {{ account.role|capitalize }} · {{ account.area }}</p>
+    {% if not account.approved %}
+    <form method="post" action="{{ url_for('approve', account_id=account.id) }}">
+      <input type="hidden" name="csrf" value="{{ session.csrf }}"><button>Approve organisation</button>
+    </form>
+    {% endif %}
+  </article>
+  {% endfor %}
+</section>
+{% endblock %}

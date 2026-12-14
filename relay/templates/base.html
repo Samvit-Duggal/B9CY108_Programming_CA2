@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Surplus Relay{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="bar">
+  <div class="shell bar-inner">
+    <a class="brand" href="{{ url_for('dashboard') }}"><span class="mark" aria-hidden="true">↗</span> Surplus Relay</a>
+    {% if g.account %}
+    <div class="session"><span>{{ g.account.role|capitalize }} workspace</span>
+      <form method="post" action="{{ url_for('logout') }}">
+        <input type="hidden" name="csrf" value="{{ session.csrf }}">
+        <button class="outline">Sign out</button>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+</header>
+<main class="shell">
+  {% for category, text in get_flashed_messages(with_categories=true) %}
+  <div class="flash {{ category }}" role="status">{{ text }}</div>
+  {% endfor %}
+  {% block main %}{% endblock %}
+</main>
+<footer class="shell footer">Surplus Relay <span>·</span> Private food donation coordination</footer>
+</body>
+</html>

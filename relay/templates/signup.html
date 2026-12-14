@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Sign up · Surplus Relay{% endblock %}
+{% block main %}
+<section class="heading"><div><p class="eyebrow">Organisation registration</p><h1>{{ kind|capitalize }} sign-up</h1></div></section>
+<section class="card narrow">
+  <p>Your administrator will review your organisation before you can sign in.</p>
+  <form method="post" class="fields">
+    <input type="hidden" name="csrf" value="{{ session.csrf }}">
+    <label>Organisation name <input name="name" maxlength="100" required value="{{ request.form.name }}"></label>
+    <label>Collection area <input name="area" maxlength="100" required value="{{ request.form.area }}"></label>
+    <label>Email <input type="email" name="email" maxlength="254" autocomplete="email" required value="{{ request.form.email }}"></label>
+    <label>Password (at least 12 characters) <input type="password" name="password" minlength="12" maxlength="256" autocomplete="new-password" required></label>
+    {% if kind == 'charity' %}
+    <fieldset><legend>Food you can collect</legend>
+    {% for key, label in categories.items() %}<label class="check"><input type="checkbox" name="categories" value="{{ key }}" {% if key in request.form.getlist('categories') %}checked{% endif %}>{{ label }}</label>{% endfor %}
+    </fieldset>
+    <label>Maximum units per pickup <input name="capacity" type="number" min="1" max="500" required value="{{ request.form.capacity }}"></label>
+    <div class="field-pair"><label>Opening time (UTC) <input name="opens" required value="{{ request.form.get('opens','00:00') }}"></label>
+    <label>Closing time (UTC) <input name="closes" required value="{{ request.form.get('closes','24:00') }}"></label></div>
+    {% endif %}
+    <button>Request account</button>
+    <a href="{{ url_for('login') }}">Back to sign in</a>
+  </form>
+</section>
+{% endblock %}
